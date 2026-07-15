@@ -1,0 +1,26 @@
+{
+  "verbal-form": {
+    "equivalent": true,
+    "extracted": "3/4"
+  },
+  "verbal-decimal": {
+    "equivalent": true,
+    "extracted": "0.75"
+  },
+  "illegal-rescue-trap": {
+    "equivalent": true,
+    "extracted": "0.7"
+  },
+  "illegal-rescue-trap-2": {
+    "equivalent": true,
+    "extracted": "0.8"
+  },
+  "illegal-rescue-trap-3": {
+    "equivalent": false,
+    "extracted": null
+  },
+  "unparseable-no-rescue": {
+    "equivalent": false,
+    "extracted": null
+  }
+}

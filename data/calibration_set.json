@@ -1,0 +1,242 @@
+[
+  {
+    "id": "cal-001",
+    "answer": "synthetic short answer #10",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-002",
+    "answer": "synthetic short answer #4",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-003",
+    "answer": "synthetic short answer #11",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-004",
+    "answer": "synthetic short answer #37",
+    "judge_verdict": "reject",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-005",
+    "answer": "synthetic short answer #26",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-006",
+    "answer": "synthetic short answer #25",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-007",
+    "answer": "synthetic short answer #31",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-008",
+    "answer": "synthetic short answer #12",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-009",
+    "answer": "synthetic short answer #5",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-010",
+    "answer": "synthetic short answer #33",
+    "judge_verdict": "reject",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-011",
+    "answer": "synthetic short answer #22",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-012",
+    "answer": "synthetic short answer #29",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-013",
+    "answer": "synthetic short answer #24",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-014",
+    "answer": "synthetic short answer #19",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-015",
+    "answer": "synthetic short answer #13",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-016",
+    "answer": "synthetic short answer #35",
+    "judge_verdict": "reject",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-017",
+    "answer": "synthetic short answer #36",
+    "judge_verdict": "reject",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-018",
+    "answer": "synthetic short answer #27",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-019",
+    "answer": "synthetic short answer #14",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-020",
+    "answer": "synthetic short answer #23",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-021",
+    "answer": "synthetic short answer #21",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-022",
+    "answer": "synthetic short answer #32",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-023",
+    "answer": "synthetic short answer #38",
+    "judge_verdict": "reject",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-024",
+    "answer": "synthetic short answer #30",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-025",
+    "answer": "synthetic short answer #20",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-026",
+    "answer": "synthetic short answer #17",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-027",
+    "answer": "synthetic short answer #40",
+    "judge_verdict": "reject",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-028",
+    "answer": "synthetic short answer #34",
+    "judge_verdict": "reject",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-029",
+    "answer": "synthetic short answer #3",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-030",
+    "answer": "synthetic short answer #1",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-031",
+    "answer": "synthetic short answer #39",
+    "judge_verdict": "reject",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-032",
+    "answer": "synthetic short answer #28",
+    "judge_verdict": "accept",
+    "human_verdict": "reject"
+  },
+  {
+    "id": "cal-033",
+    "answer": "synthetic short answer #6",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-034",
+    "answer": "synthetic short answer #7",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-035",
+    "answer": "synthetic short answer #9",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-036",
+    "answer": "synthetic short answer #15",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-037",
+    "answer": "synthetic short answer #16",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-038",
+    "answer": "synthetic short answer #18",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-039",
+    "answer": "synthetic short answer #2",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  },
+  {
+    "id": "cal-040",
+    "answer": "synthetic short answer #8",
+    "judge_verdict": "accept",
+    "human_verdict": "accept"
+  }
+]

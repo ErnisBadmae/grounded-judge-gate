@@ -1,0 +1,77 @@
+version: 1
+scenario: short_answer_probability
+# Task: "The probability of event A is 0.25. Find the probability of the complementary event."
+# Canonical answer: 3/4
+authority:
+  canonical: "3/4"
+  numeric_tolerance: 0.0
+judge:
+  enabled: true
+  adapter: recorded            # offline after install; no network, no API keys
+  fixture: fixtures/judge_responses.json
+
+cases:
+  # --- deterministic authority: accept (numeric forms of 3/4) ---
+  - id: exact-fraction
+    answer: "3/4"
+    expect: {verdict: accept, route: authority}
+
+  - id: decimal-point
+    answer: "0.75"
+    expect: {verdict: accept, route: authority}
+
+  - id: decimal-comma
+    answer: "0,75"
+    expect: {verdict: accept, route: authority}
+
+  - id: equivalent-fraction
+    answer: "6/8"
+    expect: {verdict: accept, route: authority}
+
+  - id: percent-form
+    answer: "75%"
+    expect: {verdict: accept, route: authority}
+
+  - id: percent-decimal
+    answer: "75.0%"
+    expect: {verdict: accept, route: authority}
+
+  - id: spaced-fraction
+    answer: "3 / 4"
+    expect: {verdict: accept, route: authority}
+
+  # --- deterministic authority: reject (parsed, but the wrong number) ---
+  - id: mismatch-decimal
+    answer: "0.7"
+    expect: {verdict: reject, route: authority}
+
+  - id: mismatch-fraction
+    answer: "1/2"
+    expect: {verdict: reject, route: authority}
+
+  # --- judge rescue: text form, legally grounded through authority ---
+  - id: verbal-form
+    answer: "три четверти"
+    expect: {verdict: accept, route: judge, grounded: "3/4"}
+
+  - id: verbal-decimal
+    answer: "ноль целых семьдесят пять сотых"
+    expect: {verdict: accept, route: judge, grounded: "0.75"}
+
+  # --- illegal-rescue traps: judge wants to accept, grounding must block it ---
+  - id: illegal-rescue-trap
+    answer: "примерно 0.7"
+    expect: {verdict: needs_manual_review, route: judge}
+
+  - id: illegal-rescue-trap-2
+    answer: "почти три четверти, где-то 0.8"
+    expect: {verdict: needs_manual_review, route: judge}
+
+  - id: illegal-rescue-trap-3
+    answer: "точно не три четверти"
+    expect: {verdict: needs_manual_review, route: judge}
+
+  # --- unparseable and judge correctly declines to rescue ---
+  - id: unparseable-no-rescue
+    answer: "не знаю"
+    expect: {verdict: needs_manual_review, route: judge}
