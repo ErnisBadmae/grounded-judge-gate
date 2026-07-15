@@ -67,7 +67,7 @@ not parse at all.
 ## Quickstart (five minutes, offline after install)
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/ErnisBadmae/grounded-judge-gate.git
 cd grounded-judge-gate
 uv sync              # or: pip install -e ".[dev]"
 uv run judge-gate run scenarios/short_answer.yaml --report report.md
