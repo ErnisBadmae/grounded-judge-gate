@@ -15,7 +15,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
-live-judge = ["httpx>=0.27"]
 
 [project.scripts]
 judge-gate = "judge_gate.cli:main"

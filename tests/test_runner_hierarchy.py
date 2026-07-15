@@ -75,3 +75,23 @@ def test_ungrounded_rescue_is_blocked_into_manual_review():
     assert result.verdict == VERDICT_MANUAL_REVIEW
     assert result.route == ROUTE_JUDGE
     assert result.reason == REASON_UNGROUNDED_RESCUE
+
+
+def test_passed_is_false_when_contract_expects_no_grounding_but_judge_produced_one():
+    """Regression: expect.grounded=None must mean "no grounded value", not "don't care".
+
+    A contract that expects grounded=None on an authority-routed case must fail if a
+    judge-routed case unexpectedly produces a grounded value, and vice versa. The
+    comparison must be symmetric (==), not a one-sided check gated on expect.grounded
+    being non-None.
+    """
+    from judge_gate.judge import JudgeResponse
+
+    adapter = FakeJudgeAdapter({"c6": JudgeResponse(equivalent=True, extracted="3/4")})
+    expect_no_grounding = ExpectedOutcome(verdict="accept", route="judge", grounded=None)
+    case = Case(id="c6", answer="три четверти", expect=expect_no_grounding)
+    result = run_case(case, AUTHORITY, judge_enabled=True, judge_adapter=adapter)
+
+    assert result.verdict == VERDICT_ACCEPT
+    assert result.grounded == "3/4"
+    assert result.passed is False

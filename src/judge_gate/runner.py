@@ -39,7 +39,7 @@ class CaseResult:
             return False
         if self.route != self.expect.route:
             return False
-        if self.expect.grounded is not None and self.grounded != self.expect.grounded:
+        if self.grounded != self.expect.grounded:
             return False
         return True
 

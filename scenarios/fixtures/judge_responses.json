@@ -16,8 +16,8 @@
     "extracted": "0.8"
   },
   "illegal-rescue-trap-3": {
-    "equivalent": false,
-    "extracted": null
+    "equivalent": true,
+    "extracted": "1/2"
   },
   "unparseable-no-rescue": {
     "equivalent": false,

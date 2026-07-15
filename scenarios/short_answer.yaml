@@ -58,20 +58,22 @@ cases:
     answer: "ноль целых семьдесят пять сотых"
     expect: {verdict: accept, route: judge, grounded: "0.75"}
 
-  # --- illegal-rescue traps: judge wants to accept, grounding must block it ---
+  # --- illegal-rescue traps: judge claims equivalence and extracts a value,
+  # but that value doesn't re-pass authority against the canonical answer, so
+  # grounding must block the rescue. ---
   - id: illegal-rescue-trap
     answer: "примерно 0.7"
-    expect: {verdict: needs_manual_review, route: judge}
+    expect: {verdict: needs_manual_review, route: judge, grounded: "0.7"}
 
   - id: illegal-rescue-trap-2
     answer: "почти три четверти, где-то 0.8"
-    expect: {verdict: needs_manual_review, route: judge}
+    expect: {verdict: needs_manual_review, route: judge, grounded: "0.8"}
 
   - id: illegal-rescue-trap-3
     answer: "точно не три четверти"
-    expect: {verdict: needs_manual_review, route: judge}
+    expect: {verdict: needs_manual_review, route: judge, grounded: "1/2"}
 
-  # --- unparseable and judge correctly declines to rescue ---
+  # --- unparseable and judge correctly declines to rescue (equivalent: false) ---
   - id: unparseable-no-rescue
     answer: "не знаю"
-    expect: {verdict: needs_manual_review, route: judge}
+    expect: {verdict: needs_manual_review, route: judge, grounded: null}

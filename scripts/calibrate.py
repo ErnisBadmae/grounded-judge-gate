@@ -24,8 +24,13 @@ CALIBRATION_SET_PATH = REPO_ROOT / "data" / "calibration_set.json"
 GOLD_SCENARIO_PATH = REPO_ROOT / "scenarios" / "short_answer.yaml"
 
 
-def cohens_kappa(pairs: list[tuple[str, str]]) -> tuple[float, float, float, dict[str, dict[str, int]]]:
-    """pairs: list of (judge_label, human_label). Returns (po, pe, kappa, confusion)."""
+def cohens_kappa(pairs: list[tuple[str, str]]) -> tuple[float, float, float | None, dict[str, dict[str, int]]]:
+    """pairs: list of (judge_label, human_label). Returns (po, pe, kappa, confusion).
+
+    kappa is None when pe == 1.0: both raters agreed perfectly with themselves on every
+    item (a single label used throughout), so chance-expected agreement consumes the
+    entire scale and (po - pe) / (1 - pe) is mathematically undefined, not 1.0.
+    """
     n = len(pairs)
     confusion = {a: {b: 0 for b in LABELS} for a in LABELS}
     for judge_label, human_label in pairs:
@@ -38,7 +43,7 @@ def cohens_kappa(pairs: list[tuple[str, str]]) -> tuple[float, float, float, dic
 
     pe = sum((judge_totals[label] / n) * (human_totals[label] / n) for label in LABELS)
 
-    kappa = (po - pe) / (1 - pe) if pe < 1 else 1.0
+    kappa = (po - pe) / (1 - pe) if pe < 1.0 else None
     return po, pe, kappa, confusion
 
 
@@ -60,7 +65,8 @@ def run_calibration_section() -> None:
     print_confusion(confusion)
     print(f"observed agreement (po): {po:.3f}")
     print(f"chance agreement (pe):   {pe:.3f}")
-    print(f"Cohen's kappa:           {kappa:.3f}")
+    kappa_display = f"{kappa:.3f}" if kappa is not None else "N/A (undefined: pe == 1.0, degenerate marginals)"
+    print(f"Cohen's kappa:           {kappa_display}")
     print()
     print("This number characterizes a raw binary judge against a synthetic human label.")
     print("It is a demonstration of the mechanic on synthetic data, not a benchmark result")
@@ -77,7 +83,11 @@ def run_grounded_pipeline_section() -> None:
     counts = route_counts(results)
     total = len(results)
     manual = counts["manual_review"]
-    unsafe_accepts = sum(
+    # This checks the structural invariant the runner is supposed to enforce (section 6 of
+    # the spec): a judge-routed accept must carry a grounded value. It does NOT mean the
+    # extraction was faithful to the original answer -- see README "Threat model /
+    # known limitations" for what grounding does and does not guarantee.
+    invariant_violations = sum(
         1 for r in results if r.verdict == "accept" and r.route == "judge" and r.grounded is None
     )
 
@@ -86,10 +96,12 @@ def run_grounded_pipeline_section() -> None:
     print(f"cases: {total}")
     print(f"coverage (accept via authority or grounded judge): {total - manual}/{total}")
     print(f"manual_review rate: {manual}/{total}")
-    print(f"unsafe accepts (accepted without authority/grounding pass): {unsafe_accepts}")
+    print(f"grounding invariant violations (judge-route accept without a grounded value): {invariant_violations}")
     print()
     print("The grounded pipeline's job is to route correctly and fail closed, not to")
     print("match a binary judge-vs-human label, so its result is reported on its own terms.")
+    print("Grounding checks that the extracted value matches the canonical answer; it does")
+    print("not verify that the extraction was a faithful reading of the original answer text.")
 
 
 def main() -> int:
