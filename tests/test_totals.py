@@ -58,7 +58,56 @@ def test_reason_ceiling_catches_unreachable_judge():
     assert "judge_error" in violations[0]
 
     # The route floor alone would NOT have caught this: the cases did take the judge route.
-    assert check_totals(results, TotalsExpectation(route_min={ROUTE_JUDGE: 1})) == []
+    # reason_max is emptied explicitly here — by default it is fail-closed on judge_error.
+    floor_only = TotalsExpectation(route_min={ROUTE_JUDGE: 1}, reason_max={})
+    assert check_totals(results, floor_only) == []
+
+
+def test_judge_failures_are_forbidden_by_default_without_any_expect_totals():
+    """A scenario that declares nothing must still fail on an unreachable judge.
+
+    Regression from the first cut of this feature: the protection was opt-in. A scenario
+    that simply omitted expect_totals ran with a judge that raised on every single case
+    and reported green — the exact silent pass this module exists to prevent, shipped as
+    the default. Ceilings on infrastructure failures are now fail-closed.
+    """
+    from judge_gate.contract import _parse_totals
+
+    silent = _parse_totals(None, {ROUTE_JUDGE}, {REASON_JUDGE_ERROR, "timeout"})
+    results = [
+        _result(f"c{i}", ROUTE_JUDGE, VERDICT_MANUAL_REVIEW, REASON_JUDGE_ERROR) for i in range(3)
+    ]
+
+    violations = check_totals(results, silent)
+    assert len(violations) == 1
+    assert "judge_error" in violations[0]
+
+
+def test_explicit_ceiling_overrides_the_default():
+    """Testing judge-error handling on purpose stays possible: raise the ceiling."""
+    from judge_gate.contract import _parse_totals
+
+    expectation = _parse_totals(
+        {"reason_max": {REASON_JUDGE_ERROR: 3}}, {ROUTE_JUDGE}, {REASON_JUDGE_ERROR, "timeout"}
+    )
+    results = [
+        _result(f"c{i}", ROUTE_JUDGE, VERDICT_MANUAL_REVIEW, REASON_JUDGE_ERROR) for i in range(3)
+    ]
+
+    assert check_totals(results, expectation) == []
+    assert expectation.reason_max["timeout"] == 0, "untouched defaults must stay in force"
+
+
+def test_route_floor_alone_does_not_prove_the_branch_worked():
+    """A floor is satisfied by cases that took the branch only to crash on it.
+
+    This is why floors and ceilings are both needed, and why the article must not sell
+    floors as proof of a working branch.
+    """
+    results = [
+        _result(f"c{i}", ROUTE_JUDGE, VERDICT_MANUAL_REVIEW, REASON_JUDGE_ERROR) for i in range(3)
+    ]
+    assert check_totals(results, TotalsExpectation(route_min={ROUTE_JUDGE: 2}, reason_max={})) == []
 
 
 def test_unknown_names_in_totals_are_rejected_at_load():

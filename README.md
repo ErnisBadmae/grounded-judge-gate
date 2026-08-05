@@ -135,9 +135,17 @@ expect_totals:
 
 `route_min` is a floor on how many cases took each branch; `reason_max` is a ceiling on
 failure reasons. The two catch different things: a floor catches a branch that never ran,
-a ceiling catches a branch that ran and failed on every case. Unknown route or reason
-names are rejected at load time, because a typo'd floor is a constraint that can never
-fire — the same silent pass this block exists to prevent.
+a ceiling catches a branch that ran and failed on every case. **A floor alone does not
+prove the branch worked** — cases that entered the branch and crashed still satisfy it.
+
+`judge_error` and `timeout` are capped at 0 **by default**, whether or not a scenario
+declares `expect_totals`. Making that opt-in was a bug: a scenario that omitted the block
+could run with a completely unreachable judge and report green. Raise a ceiling
+explicitly (`reason_max: {judge_error: 3}`) when a scenario is deliberately testing
+failure handling.
+
+Unknown route or reason names are rejected at load time, because a typo'd floor is a
+constraint that can never fire — the same silent pass this block exists to prevent.
 
 The run below satisfies every per-case contract and still exits 1:
 

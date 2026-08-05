@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from judge_gate.contract import Scenario
 from judge_gate.runner import (
+    ALL_ROUTES,
     CaseResult,
     ROUTE_AUTHORITY,
     ROUTE_JUDGE,
@@ -24,6 +25,20 @@ def route_counts(results: list[CaseResult]) -> dict[str, int]:
     return counts
 
 
+def branch_counts(results: list[CaseResult]) -> str:
+    """Raw count of the branch each case took, regardless of its verdict.
+
+    Deliberately separate from `route_counts`, which groups by outcome and files every
+    manual_review under its own column. The two answer different questions, and printing
+    only the outcome grouping made a run look like `route=judge: 0` while the judge branch
+    had in fact executed on every case and failed — which is what coverage floors count.
+    """
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r.route] = counts.get(r.route, 0) + 1
+    return "  ".join(f"{route}={counts.get(route, 0)}" for route in ALL_ROUTES)
+
+
 def stdout_summary(scenario: Scenario, results: list[CaseResult]) -> str:
     counts = route_counts(results)
     passed = sum(1 for r in results if r.passed)
@@ -31,7 +46,9 @@ def stdout_summary(scenario: Scenario, results: list[CaseResult]) -> str:
     violations = check_totals(results, scenario.expect_totals)
     lines = [
         f"scenario: {scenario.scenario}   cases: {total}",
-        f"route=authority: {counts[ROUTE_AUTHORITY]}   route=judge: {counts[ROUTE_JUDGE]}   manual_review: {counts['manual_review']}",
+        f"outcomes:  accept-or-reject via authority: {counts[ROUTE_AUTHORITY]}   "
+        f"accepted via judge: {counts[ROUTE_JUDGE]}   manual_review: {counts['manual_review']}",
+        f"branches:  {branch_counts(results)}",
     ]
     if passed == total:
         lines.append(f"PASS cases    {passed}/{total} (verdict+route+grounding matched contract)")
@@ -66,6 +83,8 @@ def markdown_report(scenario: Scenario, results: list[CaseResult]) -> str:
         f"Cases: {total}  |  Passed: {passed}/{total}  |  "
         f"route=authority: {counts[ROUTE_AUTHORITY]}  route=judge: {counts[ROUTE_JUDGE]}  "
         f"manual_review: {counts['manual_review']}",
+        "",
+        f"Branches taken (regardless of verdict): {branch_counts(results)}",
         "",
         "## Cases",
         "",

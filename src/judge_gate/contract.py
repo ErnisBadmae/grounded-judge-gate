@@ -28,6 +28,13 @@ class JudgeConfig:
     fixture_path: Path | None = None
 
 
+# Infrastructure failures of the judge are never an expected outcome, so they are forbidden
+# unless a scenario explicitly raises the ceiling. Making this opt-in was a bug: a scenario
+# that simply omitted expect_totals could run with a completely unreachable judge and report
+# green — the very failure this module exists to catch, reintroduced as a default.
+DEFAULT_REASON_MAX = {"judge_error": 0, "timeout": 0}
+
+
 @dataclass(frozen=True)
 class TotalsExpectation:
     """Aggregate expectations over the whole run, as opposed to per-case outcomes.
@@ -42,7 +49,7 @@ class TotalsExpectation:
     """
 
     route_min: dict[str, int] = field(default_factory=dict)
-    reason_max: dict[str, int] = field(default_factory=dict)
+    reason_max: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_REASON_MAX))
 
 
 @dataclass(frozen=True)
@@ -107,9 +114,13 @@ def _parse_totals(raw: object, valid_routes: set[str], valid_reasons: set[str]) 
             parsed[name] = count
         return parsed
 
+    # Explicit ceilings override the defaults per key; unmentioned defaults stay in force.
+    reason_max = dict(DEFAULT_REASON_MAX)
+    reason_max.update(_counts("reason_max", valid_reasons))
+
     return TotalsExpectation(
         route_min=_counts("route_min", valid_routes),
-        reason_max=_counts("reason_max", valid_reasons),
+        reason_max=reason_max,
     )
 
 
