@@ -10,6 +10,18 @@ judge:
   adapter: recorded            # offline after install; no network, no API keys
   fixture: fixtures/judge_responses.json
 
+# Aggregate expectations over the whole run. Per-case contracts below pin what each answer
+# must produce; this block pins that the run actually exercised the machinery it claims to
+# test. Without it, a scenario in which the judge is unreachable degrades into a set of
+# individually valid needs_manual_review rows and still reports green.
+expect_totals:
+  route_min:
+    authority: 2      # at least one accept and one reject decided without the judge
+    judge: 2          # at least one legal rescue and one blocked rescue
+  reason_max:
+    judge_error: 0    # judge unreachable is a broken run, not a full review queue
+    timeout: 0
+
 cases:
   # --- deterministic authority: accept (numeric forms of 3/4) ---
   - id: exact-fraction

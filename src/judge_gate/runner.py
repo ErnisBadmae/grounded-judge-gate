@@ -5,7 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from judge_gate.authority import AUTHORITY_ACCEPT, AUTHORITY_REJECT, check_authority
-from judge_gate.contract import AuthorityConfig, Case, ExpectedOutcome, Scenario
+from judge_gate.contract import (
+    AuthorityConfig,
+    Case,
+    ExpectedOutcome,
+    Scenario,
+    TotalsExpectation,
+)
 from judge_gate.judge import JudgeError, JudgeResponse, RecordedJudgeAdapter
 
 VERDICT_ACCEPT = "accept"
@@ -18,9 +24,22 @@ ROUTE_NONE = "none"
 
 REASON_JUDGE_DISABLED = "judge_disabled"
 REASON_UNGROUNDED_RESCUE = "ungrounded_rescue"
-REASON_UNPARSEABLE = "unparseable"
+# The judge answered and declined to claim equivalence. This is NOT the same as the
+# authority stage failing to parse the text: there the judge was never consulted, here it
+# was and it said no. Both land a human in the review queue, but with different work to do,
+# so they must not share a reason code. (v0.1 reported both as "unparseable".)
+REASON_JUDGE_DECLINED = "judge_declined"
 REASON_JUDGE_ERROR = "judge_error"
 REASON_TIMEOUT = "timeout"
+
+ALL_REASONS = (
+    REASON_JUDGE_DISABLED,
+    REASON_UNGROUNDED_RESCUE,
+    REASON_JUDGE_DECLINED,
+    REASON_JUDGE_ERROR,
+    REASON_TIMEOUT,
+)
+ALL_ROUTES = (ROUTE_AUTHORITY, ROUTE_JUDGE, ROUTE_NONE)
 
 
 @dataclass(frozen=True)
@@ -65,7 +84,7 @@ def run_case(case: Case, authority_cfg: AuthorityConfig, judge_enabled: bool, ju
         return CaseResult(case.id, case.answer, VERDICT_MANUAL_REVIEW, ROUTE_JUDGE, None, REASON_TIMEOUT, case.expect)
 
     if not response.equivalent:
-        return CaseResult(case.id, case.answer, VERDICT_MANUAL_REVIEW, ROUTE_JUDGE, None, REASON_UNPARSEABLE, case.expect)
+        return CaseResult(case.id, case.answer, VERDICT_MANUAL_REVIEW, ROUTE_JUDGE, None, REASON_JUDGE_DECLINED, case.expect)
 
     # Judge claims equivalence: never trust it directly. Ground it back through authority.
     grounding = check_authority(response.extracted or "", authority_cfg.canonical, authority_cfg.numeric_tolerance)
@@ -73,6 +92,41 @@ def run_case(case: Case, authority_cfg: AuthorityConfig, judge_enabled: bool, ju
         return CaseResult(case.id, case.answer, VERDICT_ACCEPT, ROUTE_JUDGE, response.extracted, None, case.expect)
 
     return CaseResult(case.id, case.answer, VERDICT_MANUAL_REVIEW, ROUTE_JUDGE, response.extracted, REASON_UNGROUNDED_RESCUE, case.expect)
+
+
+def check_totals(results: list[CaseResult], expectation: TotalsExpectation) -> list[str]:
+    """Return aggregate contract violations; empty list means the run is well-covered.
+
+    `route_min` counts the branch each case actually took, not the display grouping in the
+    report (where manual_review is shown as its own column). "How many cases went through
+    the judge" is the question that catches an absent judge; "how many were accepted via
+    the judge" is not.
+    """
+    violations = []
+
+    route_counts: dict[str, int] = {}
+    reason_counts: dict[str, int] = {}
+    for result in results:
+        route_counts[result.route] = route_counts.get(result.route, 0) + 1
+        if result.reason is not None:
+            reason_counts[result.reason] = reason_counts.get(result.reason, 0) + 1
+
+    for route, minimum in sorted(expectation.route_min.items()):
+        actual = route_counts.get(route, 0)
+        if actual < minimum:
+            violations.append(
+                f"route '{route}' taken by {actual} case(s), contract requires at least "
+                f"{minimum}: that branch was not exercised"
+            )
+
+    for reason, maximum in sorted(expectation.reason_max.items()):
+        actual = reason_counts.get(reason, 0)
+        if actual > maximum:
+            violations.append(
+                f"reason '{reason}' on {actual} case(s), contract allows at most {maximum}"
+            )
+
+    return violations
 
 
 def run_scenario(scenario: Scenario) -> list[CaseResult]:

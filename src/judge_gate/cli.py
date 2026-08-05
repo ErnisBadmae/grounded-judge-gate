@@ -9,7 +9,7 @@ from pathlib import Path
 from judge_gate.contract import ContractError, load_scenario
 from judge_gate.judge import JudgeError
 from judge_gate.report import markdown_report, stdout_summary
-from judge_gate.runner import run_scenario
+from judge_gate.runner import check_totals, run_scenario
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,8 +42,12 @@ def _run(scenario_path: Path, report_path: Path | None) -> int:
     if report_path is not None:
         report_path.write_text(markdown_report(scenario, results), encoding="utf-8")
 
+    # Both gates must hold: every case matched its contract AND the run as a whole
+    # exercised the branches it claims to test. A run can satisfy every per-case
+    # expectation and still be worthless if a whole branch never executed.
     all_passed = all(r.passed for r in results)
-    return 0 if all_passed else 1
+    covered = not check_totals(results, scenario.expect_totals)
+    return 0 if (all_passed and covered) else 1
 
 
 if __name__ == "__main__":

@@ -116,6 +116,39 @@ The fixture contains adversarial cases where the recorded judge claims equivalen
 extracts the wrong value. These cases verify that the second deterministic check cannot
 be skipped.
 
+### Coverage floors (v0.2)
+
+Per-case expectations cannot express one thing: whether the machinery under test ran at
+all. If the judge is unreachable, every case degrades into a legal `needs_manual_review`
+row. Nothing in the per-case contract is violated, and the run reports green while
+proving nothing.
+
+```yaml
+expect_totals:
+  route_min:
+    authority: 2      # decided without the judge
+    judge: 2          # the judge branch actually executed
+  reason_max:
+    judge_error: 0    # an unreachable judge is a broken run, not a full queue
+    timeout: 0
+```
+
+`route_min` is a floor on how many cases took each branch; `reason_max` is a ceiling on
+failure reasons. The two catch different things: a floor catches a branch that never ran,
+a ceiling catches a branch that ran and failed on every case. Unknown route or reason
+names are rejected at load time, because a typo'd floor is a constraint that can never
+fire — the same silent pass this block exists to prevent.
+
+The run below satisfies every per-case contract and still exits 1:
+
+```text
+scenario: judge_branch_never_ran   cases: 3
+route=authority: 3   route=judge: 0   manual_review: 0
+PASS cases    3/3 (verdict+route+grounding matched contract)
+FAIL coverage 1 aggregate violation(s)
+  route 'judge' taken by 0 case(s), contract requires at least 2: that branch was not exercised
+```
+
 ## Calibration
 
 ```bash
@@ -137,6 +170,7 @@ misleading perfect score.
 - an LLM can help with forms that normal code cannot parse;
 - an LLM claim is not enough to accept a result;
 - the decision path can be part of the test contract;
+- a gate must also assert that the path it tests was taken at all;
 - uncertainty can be routed to a person instead of being hidden.
 
 Output validators, retries, and human review are established engineering patterns. This
@@ -151,6 +185,7 @@ The example has important limits:
 - The gold set has 15 synthetic cases from one numeric domain.
 - Passing the second check does not prove faithful extraction. A model could fabricate
   `3/4` from an unrelated answer, and the authority would see only a matching value.
+  Coverage floors do not touch this: they prove a branch ran, not that it was honest.
 - A live judge would need its own calibration and adversarial tests.
 - This is not a production library, an agent framework, or an evaluation platform.
 
@@ -302,6 +337,39 @@ PASS 15/15 (verdict+route+grounding matched contract)
 В фикстуре есть враждебные ответы. Записанный судья уверенно заявляет эквивалентность,
 но извлекает неправильное значение. Эти случаи проверяют, что повторный вызов арбитра
 нельзя незаметно пропустить.
+
+### Нижние границы покрытия (v0.2)
+
+Покейсовые ожидания не умеют выразить одну вещь: отработала ли вообще проверяемая
+машинерия. Если судья недоступен, каждый случай честно вырождается в законный
+`needs_manual_review`. Ни одно покейсовое ожидание не нарушено, гейт зелёный, доказано
+ничего.
+
+```yaml
+expect_totals:
+  route_min:
+    authority: 2      # решено без судьи
+    judge: 2          # ветка судьи реально выполнилась
+  reason_max:
+    judge_error: 0    # недоступный судья - это сломанный прогон, а не полная очередь
+    timeout: 0
+```
+
+`route_min` - пол по числу случаев, прошедших через ветку; `reason_max` - потолок по
+причинам отказа. Ловят они разное: пол ловит ветку, которая не выполнялась вообще,
+потолок - ветку, которая выполнилась и упала на всех случаях. Неизвестные имена маршрутов
+и причин отвергаются при загрузке: опечатка в нижней границе даёт ограничение, которое
+никогда не сработает, то есть ровно тот тихий зелёный, против которого блок и написан.
+
+Прогон ниже удовлетворяет всем покейсовым контрактам и всё равно возвращает 1:
+
+```text
+scenario: judge_branch_never_ran   cases: 3
+route=authority: 3   route=judge: 0   manual_review: 0
+PASS cases    3/3 (verdict+route+grounding matched contract)
+FAIL coverage 1 aggregate violation(s)
+  route 'judge' taken by 0 case(s), contract requires at least 2: that branch was not exercised
+```
 
 ## Калибровка
 

@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]   # matches requires-python >=3.12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Unit tests
+        run: pytest -q
+
+      # The claim this repository makes is "put this in CI as an ordinary step".
+      # Here it is, making that claim on itself. Exit code 1 on either a per-case
+      # contract mismatch or an unmet coverage floor.
+      - name: Scenario gate
+        run: judge-gate run scenarios/short_answer.yaml --report report.md
+
+      # No "report.md is unchanged" step here on purpose: report.md is gitignored, so
+      # `git diff --exit-code report.md` would be a check that cannot fail. Drift
+      # detection needs the report tracked first — see issue backlog.
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-gate-report-py${{ matrix.python-version }}
+          path: report.md

@@ -7,6 +7,7 @@ consulted on unparseable text, and its rescue is only honored if grounded.
 from judge_gate.contract import AuthorityConfig, Case, ExpectedOutcome
 from judge_gate.judge import JudgeError, RecordedJudgeAdapter
 from judge_gate.runner import (
+    REASON_JUDGE_DECLINED,
     REASON_JUDGE_DISABLED,
     REASON_UNGROUNDED_RESCUE,
     ROUTE_AUTHORITY,
@@ -75,6 +76,25 @@ def test_ungrounded_rescue_is_blocked_into_manual_review():
     assert result.verdict == VERDICT_MANUAL_REVIEW
     assert result.route == ROUTE_JUDGE
     assert result.reason == REASON_UNGROUNDED_RESCUE
+
+
+def test_judge_declining_is_not_reported_as_authority_unparseable():
+    """Two different jobs for the human must not share one reason code.
+
+    'authority could not parse this' and 'the judge looked at it and refused to vouch'
+    land in the same queue but require different work. v0.1 reported both as
+    "unparseable", which hid the second behind the first.
+    """
+    from judge_gate.judge import JudgeResponse
+
+    adapter = FakeJudgeAdapter({"c7": JudgeResponse(equivalent=False, extracted=None)})
+    case = Case(id="c7", answer="не знаю", expect=DUMMY_EXPECT)
+    result = run_case(case, AUTHORITY, judge_enabled=True, judge_adapter=adapter)
+
+    assert result.verdict == VERDICT_MANUAL_REVIEW
+    assert result.route == ROUTE_JUDGE
+    assert result.reason == REASON_JUDGE_DECLINED
+    assert result.reason != "unparseable"
 
 
 def test_passed_is_false_when_contract_expects_no_grounding_but_judge_produced_one():
