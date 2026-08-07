@@ -42,11 +42,15 @@ def _run(scenario_path: Path, report_path: Path | None) -> int:
     if report_path is not None:
         report_path.write_text(markdown_report(scenario, results), encoding="utf-8")
 
-    # Both gates must hold: every case matched its contract AND the run as a whole
-    # exercised the branches it claims to test. A run can satisfy every per-case
-    # expectation and still be worthless if a whole branch never executed.
+    # Three gates must hold: every case matched its contract, every declared case
+    # actually produced an outcome, AND the run as a whole exercised the branches it
+    # claims to test. A run can satisfy every per-case expectation and still be
+    # worthless if a whole branch never executed - or if half the cases vanished and
+    # only the survivors were graded.
     all_passed = all(r.passed for r in results)
-    covered = not check_totals(results, scenario.expect_totals)
+    covered = not check_totals(
+        results, scenario.expect_totals, expected_count=len(scenario.cases)
+    )
     return 0 if (all_passed and covered) else 1
 
 

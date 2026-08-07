@@ -43,7 +43,9 @@ def stdout_summary(scenario: Scenario, results: list[CaseResult]) -> str:
     counts = route_counts(results)
     passed = sum(1 for r in results if r.passed)
     total = len(results)
-    violations = check_totals(results, scenario.expect_totals)
+    violations = check_totals(
+        results, scenario.expect_totals, expected_count=len(scenario.cases)
+    )
     lines = [
         f"scenario: {scenario.scenario}   cases: {total}",
         f"outcomes:  accept-or-reject via authority: {counts[ROUTE_AUTHORITY]}   "
@@ -98,7 +100,9 @@ def markdown_report(scenario: Scenario, results: list[CaseResult]) -> str:
             f"{r.grounded or ''} | {r.reason or ''} | {contract_mark} |"
         )
 
-    violations = check_totals(results, scenario.expect_totals)
+    violations = check_totals(
+        results, scenario.expect_totals, expected_count=len(scenario.cases)
+    )
     lines += ["", "## Coverage", ""]
     if violations:
         lines += [f"- FAIL {v}" for v in violations]

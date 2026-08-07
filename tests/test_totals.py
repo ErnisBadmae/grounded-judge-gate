@@ -57,9 +57,12 @@ def test_reason_ceiling_catches_unreachable_judge():
     assert len(violations) == 1
     assert "judge_error" in violations[0]
 
-    # The route floor alone would NOT have caught this: the cases did take the judge route.
-    # reason_max is emptied explicitly here — by default it is fail-closed on judge_error.
-    floor_only = TotalsExpectation(route_min={ROUTE_JUDGE: 1}, reason_max={})
+    # The route floor alone would NOT have caught this: the cases did take the judge
+    # route. Since v0.3 the zero-ceiling holds however the expectation was built, so
+    # isolating the floor now requires an EXPLICIT, visible opt-out.
+    floor_only = TotalsExpectation(
+        route_min={ROUTE_JUDGE: 1}, reason_max={REASON_JUDGE_ERROR: 5}
+    )
     assert check_totals(results, floor_only) == []
 
 
@@ -102,12 +105,47 @@ def test_route_floor_alone_does_not_prove_the_branch_worked():
     """A floor is satisfied by cases that took the branch only to crash on it.
 
     This is why floors and ceilings are both needed, and why the article must not sell
-    floors as proof of a working branch.
+    floors as proof of a working branch. The opt-out below is deliberately explicit:
+    tolerating a broken judge is a decision someone has to write down.
     """
     results = [
         _result(f"c{i}", ROUTE_JUDGE, VERDICT_MANUAL_REVIEW, REASON_JUDGE_ERROR) for i in range(3)
     ]
-    assert check_totals(results, TotalsExpectation(route_min={ROUTE_JUDGE: 2}, reason_max={})) == []
+    tolerant = TotalsExpectation(
+        route_min={ROUTE_JUDGE: 2}, reason_max={REASON_JUDGE_ERROR: 3}
+    )
+    assert check_totals(results, tolerant) == []
+
+
+def test_zero_ceiling_holds_for_a_hand_built_expectation():
+    """v0.3 corrective: until then the ceiling was applied only by _parse_totals, so
+    a TotalsExpectation built by constructor ran with no protection at all. A safety
+    invariant that depends on which constructor you used is not an invariant."""
+    results = [
+        _result(f"c{i}", ROUTE_JUDGE, VERDICT_MANUAL_REVIEW, REASON_JUDGE_ERROR) for i in range(3)
+    ]
+    violations = check_totals(results, TotalsExpectation(reason_max={}))
+    assert len(violations) == 1
+    assert "judge_error" in violations[0]
+
+
+def test_conservation_catches_cases_that_never_produced_a_result():
+    """The defect a floor cannot see: the run graded only the survivors.
+
+    Twelve cases went in, one result came out. Every per-case contract on that one
+    result can hold, every branch floor can be met - and eleven cases were never
+    assessed at all."""
+    results = [_result("c0", ROUTE_AUTHORITY, VERDICT_ACCEPT, None)]
+    violations = check_totals(
+        results, TotalsExpectation(route_min={ROUTE_AUTHORITY: 1}), expected_count=12
+    )
+    assert len(violations) == 1
+    assert "11 of 12 input(s) produced no outcome" in violations[0]
+
+
+def test_conservation_passes_when_every_case_is_accounted_for():
+    results = [_result(f"c{i}", ROUTE_AUTHORITY, VERDICT_ACCEPT, None) for i in range(12)]
+    assert check_totals(results, TotalsExpectation(), expected_count=12) == []
 
 
 def test_unknown_names_in_totals_are_rejected_at_load():

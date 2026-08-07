@@ -98,7 +98,30 @@ def run_case(case: Case, authority_cfg: AuthorityConfig, judge_enabled: bool, ju
 INFRASTRUCTURE_REASONS = (REASON_JUDGE_ERROR, REASON_TIMEOUT)
 
 
-def check_totals(results: list[CaseResult], expectation: TotalsExpectation) -> list[str]:
+def totals_contract(expectation: TotalsExpectation) -> TotalsContract:
+    """The contract this pipeline runs under, however the expectation was built.
+
+    Passing ``infrastructure_reasons`` here rather than relying on
+    :func:`contract._parse_totals` is the point: until v0.3 the zero-ceiling on
+    judge_error/timeout was applied only on the YAML path, so a ``TotalsExpectation``
+    constructed directly ran with no protection at all. A safety invariant that
+    depends on which constructor you used is not an invariant.
+    """
+    return TotalsContract(
+        routes=ALL_ROUTES,
+        reasons=ALL_REASONS,
+        infrastructure_reasons=INFRASTRUCTURE_REASONS,
+        route_min=expectation.route_min,
+        reason_max=expectation.reason_max,
+    )
+
+
+def check_totals(
+    results: list[CaseResult],
+    expectation: TotalsExpectation,
+    *,
+    expected_count: int | None = None,
+) -> list[str]:
     """Return aggregate contract violations; empty list means the run is well-covered.
 
     `route_min` counts the branch each case actually took, not the display grouping in the
@@ -106,23 +129,19 @@ def check_totals(results: list[CaseResult], expectation: TotalsExpectation) -> l
     the judge" is the question that catches an absent judge; "how many were accepted via
     the judge" is not.
 
+    ``expected_count`` is the number of cases the run was supposed to produce an
+    outcome for. Supplying it turns on conservation: a runner that silently dropped
+    cases can no longer report a clean pass on the survivors.
+
     The counting itself lives in :mod:`judge_gate.totals`, which knows nothing about
     judges: the rule is not specific to this pipeline, and keeping one implementation
     means a second caller cannot drift away from it.
-
-    ``infrastructure_reasons`` is deliberately NOT passed here: for scenarios the
-    zero-ceiling on judge_error/timeout is applied by :func:`contract._parse_totals`
-    when the scenario is loaded, and re-applying it would change the behaviour of an
-    already-published contract. See INFRASTRUCTURE_REASONS above - a
-    ``TotalsExpectation`` built by hand rather than parsed does bypass that ceiling.
     """
-    contract = TotalsContract(
-        routes=ALL_ROUTES,
-        reasons=ALL_REASONS,
-        route_min=expectation.route_min,
-        reason_max=expectation.reason_max,
+    return check_run(
+        ((r.route, r.reason) for r in results),
+        totals_contract(expectation),
+        expected_count=expected_count,
     )
-    return check_run(((r.route, r.reason) for r in results), contract)
 
 
 def run_scenario(scenario: Scenario) -> list[CaseResult]:

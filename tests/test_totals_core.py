@@ -89,11 +89,71 @@ def test_contract_without_routes_is_rejected():
         TotalsContract(routes=())
 
 
-def test_observation_outside_the_vocabulary_is_a_violation_not_a_shrug():
-    """An unrecognised branch means the caller and the contract disagree about
-    what the pipeline does; counting it silently would hide exactly that."""
-    violations = check_run([("teleport", None)], _contract())
-    assert any("outside the declared vocabulary" in v for v in violations)
+def test_observation_outside_the_vocabulary_is_a_hard_error():
+    """An unrecognised branch means the caller and the contract disagree about what
+    the pipeline does: a whole branch would go uncounted. That is a defect in the
+    caller, not an outcome of the run, so it raises rather than being reported."""
+    with pytest.raises(TotalsContractError, match="observed route 'teleport'"):
+        check_run([("teleport", None)], _contract())
+
+
+def test_observed_reason_outside_the_vocabulary_is_a_hard_error():
+    with pytest.raises(TotalsContractError, match="observed reason 'weird'"):
+        check_run([("apply", "weird")], _contract())
+
+
+# ─── conservation: you cannot assess what never arrived ──────────────────────
+
+
+def test_inputs_that_produced_no_outcome_are_reported():
+    """12 inputs, 1 observation. Every floor and ceiling can be satisfied by the
+    single survivor while eleven inputs were never classified at all."""
+    violations = check_run(
+        [("apply", None)], _contract(route_min={"apply": 1}), expected_count=12
+    )
+    assert len(violations) == 1
+    assert "11 of 12 input(s) produced no outcome" in violations[0]
+
+
+def test_conservation_holds_when_everything_is_accounted_for():
+    observations = [("apply", None)] * 5 + [("drop", None)] * 7
+    assert check_run(observations, _contract(), expected_count=12) == []
+
+
+def test_declared_exclusions_close_the_gap_legitimately():
+    """The only sanctioned hole in conservation: named, counted, never assumed."""
+    contract = _contract(exclusion_reasons=("out_of_window",))
+    violations = check_run(
+        [("apply", None)] * 5,
+        contract,
+        expected_count=12,
+        exclusions={"out_of_window": 7},
+    )
+    assert violations == []
+
+
+def test_undeclared_exclusion_name_is_a_hard_error():
+    with pytest.raises(TotalsContractError, match="unknown name 'made_up'"):
+        check_run([], _contract(), expected_count=1, exclusions={"made_up": 1})
+
+
+def test_more_outcomes_than_inputs_is_also_reported():
+    violations = check_run([("apply", None)] * 3, _contract(), expected_count=2)
+    assert len(violations) == 1
+    assert "more outcomes than inputs" in violations[0]
+
+
+def test_conservation_is_skipped_only_when_explicitly_unknown():
+    assert check_run([("apply", None)], _contract(), expected_count=None) == []
+
+
+def test_opt_out_of_an_infrastructure_ceiling_is_reportable():
+    """Tolerating broken infrastructure is allowed, but must never be invisible."""
+    contract = _contract(
+        infrastructure_reasons=("model_error",), reason_max={"model_error": 4}
+    )
+    assert contract.opted_out_of() == {"model_error": 4}
+    assert _contract(infrastructure_reasons=("model_error",)).opted_out_of() == {}
 
 
 def test_empty_run_trips_every_declared_floor():
