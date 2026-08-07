@@ -1,3 +1,7 @@
 """grounded-judge-gate: a deterministic-authority gate with a grounded LLM-judge rescue path."""
 
-__version__ = "0.1.0"
+from judge_gate.totals import TotalsContract, TotalsContractError, check_run
+
+__version__ = "0.2.0"
+
+__all__ = ["TotalsContract", "TotalsContractError", "check_run", "__version__"]

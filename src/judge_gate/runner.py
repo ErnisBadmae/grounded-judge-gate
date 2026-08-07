@@ -13,6 +13,7 @@ from judge_gate.contract import (
     TotalsExpectation,
 )
 from judge_gate.judge import JudgeError, JudgeResponse, RecordedJudgeAdapter
+from judge_gate.totals import TotalsContract, check_run
 
 VERDICT_ACCEPT = "accept"
 VERDICT_REJECT = "reject"
@@ -94,6 +95,9 @@ def run_case(case: Case, authority_cfg: AuthorityConfig, judge_enabled: bool, ju
     return CaseResult(case.id, case.answer, VERDICT_MANUAL_REVIEW, ROUTE_JUDGE, response.extracted, REASON_UNGROUNDED_RESCUE, case.expect)
 
 
+INFRASTRUCTURE_REASONS = (REASON_JUDGE_ERROR, REASON_TIMEOUT)
+
+
 def check_totals(results: list[CaseResult], expectation: TotalsExpectation) -> list[str]:
     """Return aggregate contract violations; empty list means the run is well-covered.
 
@@ -101,32 +105,24 @@ def check_totals(results: list[CaseResult], expectation: TotalsExpectation) -> l
     report (where manual_review is shown as its own column). "How many cases went through
     the judge" is the question that catches an absent judge; "how many were accepted via
     the judge" is not.
+
+    The counting itself lives in :mod:`judge_gate.totals`, which knows nothing about
+    judges: the rule is not specific to this pipeline, and keeping one implementation
+    means a second caller cannot drift away from it.
+
+    ``infrastructure_reasons`` is deliberately NOT passed here: for scenarios the
+    zero-ceiling on judge_error/timeout is applied by :func:`contract._parse_totals`
+    when the scenario is loaded, and re-applying it would change the behaviour of an
+    already-published contract. See INFRASTRUCTURE_REASONS above - a
+    ``TotalsExpectation`` built by hand rather than parsed does bypass that ceiling.
     """
-    violations = []
-
-    route_counts: dict[str, int] = {}
-    reason_counts: dict[str, int] = {}
-    for result in results:
-        route_counts[result.route] = route_counts.get(result.route, 0) + 1
-        if result.reason is not None:
-            reason_counts[result.reason] = reason_counts.get(result.reason, 0) + 1
-
-    for route, minimum in sorted(expectation.route_min.items()):
-        actual = route_counts.get(route, 0)
-        if actual < minimum:
-            violations.append(
-                f"route '{route}' taken by {actual} case(s), contract requires at least "
-                f"{minimum}: that branch was not exercised"
-            )
-
-    for reason, maximum in sorted(expectation.reason_max.items()):
-        actual = reason_counts.get(reason, 0)
-        if actual > maximum:
-            violations.append(
-                f"reason '{reason}' on {actual} case(s), contract allows at most {maximum}"
-            )
-
-    return violations
+    contract = TotalsContract(
+        routes=ALL_ROUTES,
+        reasons=ALL_REASONS,
+        route_min=expectation.route_min,
+        reason_max=expectation.reason_max,
+    )
+    return check_run(((r.route, r.reason) for r in results), contract)
 
 
 def run_scenario(scenario: Scenario) -> list[CaseResult]:
