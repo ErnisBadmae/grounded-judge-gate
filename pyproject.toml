@@ -9,9 +9,37 @@ description = "A deterministic-authority gate with a grounded LLM-judge rescue p
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
+authors = [{ name = "Ernis Badmaev" }]
+keywords = [
+    "llm",
+    "llm-as-judge",
+    "evaluation",
+    "guardrails",
+    "quality-gate",
+    "grading",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
 dependencies = [
     "pyyaml>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ErnisBadmae/grounded-judge-gate"
+Repository = "https://github.com/ErnisBadmae/grounded-judge-gate"
+Changelog = "https://github.com/ErnisBadmae/grounded-judge-gate/blob/main/CHANGELOG.md"
+Issues = "https://github.com/ErnisBadmae/grounded-judge-gate/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
@@ -21,6 +49,9 @@ judge-gate = "judge_gate.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+judge_gate = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

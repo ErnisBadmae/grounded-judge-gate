@@ -2,6 +2,15 @@
 
 ## 0.3.0 — safety-invariant corrective (breaking)
 
+### Packaging: first PyPI release
+
+`0.3.0` is the first version published to PyPI. The code is unchanged from the
+GitHub tag; only distribution metadata was completed:
+
+- `py.typed` marker ships with the package, so consumers running `mypy` see the
+  annotations instead of treating the package as untyped;
+- project URLs, classifiers, keywords and author added for the PyPI listing.
+
 Two holes were found by wiring the package into a live pipeline rather than by
 reading it. Both are the defect the package exists to prevent, one storey up.
 
