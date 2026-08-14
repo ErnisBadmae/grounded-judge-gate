@@ -8,3 +8,5 @@ dist/
 venv/
 report.md
 graphify-out/
+# Локальные пути к приватным потребителям для scripts/release_check.py
+consumers.txt
